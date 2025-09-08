@@ -72,7 +72,7 @@ class Cliente {
         $sqlBusqueda = '';
         $params = [];
         if (!empty($busqueda)) {
-            $sqlBusqueda = "WHERE c.razon_social LIKE ? OR c.cli_nit LIKE ? OR c.contacto_nombre LIKE ?";
+            $sqlBusqueda = "WHERE razon_social LIKE ? OR cli_nit LIKE ? OR contacto_nombre LIKE ?";
             $searchTerm = "%$busqueda%";
             $params = [$searchTerm, $searchTerm, $searchTerm];
         }
@@ -96,15 +96,6 @@ class Cliente {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    //Verifica si existe correo
-    public function existeCorreoCliente($correoCliente) {
-        $sql = "SELECT COUNT(*) FROM cliente WHERE contacto_correo = :correoCliente";
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindParam(':correoCliente', $correoCliente, PDO::PARAM_STR);
-        $stmt->execute();
-        return $stmt->fetchColumn() > 0; // true si existe
-    }
-
     /**
      * Crea un nuevo cliente y su ubicación asociada dentro de una transacción.
      */
@@ -113,14 +104,14 @@ class Cliente {
         $this->db->beginTransaction();
 
         // 1. Crear ubicación
-        $stmtUbicacion = $this->db->prepare("INSERT INTO ubicacion (ubi_sitio, ubi_ciudad) VALUES (?, ?)");
-        $stmtUbicacion->execute([$datos['direccion'], 'ValorPorDefectoDeCiudad']);
+        $stmtUbicacion = $this->db->prepare("INSERT INTO ubicacion (ubi_sitio) VALUES (?)");
+        $stmtUbicacion->execute([$datos['direccion']]);
         $ubicacionId = $this->db->lastInsertId(); // <-- Corregido, no array
 
         // 2. Crear cliente
         $stmtCliente = $this->db->prepare(
             "INSERT INTO cliente (razon_social, cli_nit, id_ubicacion, contacto_nombre, contacto_correo, contacto_telefono) 
-             VALUES (?, ?, ?, ?, ?, ?)"
+            VALUES (?, ?, ?, ?, ?, ?)"
         );
         $stmtCliente->execute([
             $datos['razon_social'] ?? null,
@@ -162,8 +153,8 @@ public function actualizar($id, $datos) {
         // 2. Actualizar los datos del cliente (sin correo porque no existe en la tabla)
         $stmtCliente = $this->db->prepare(
             "UPDATE cliente 
-             SET razon_social = ?, cli_nit = ?, contacto_telefono = ?, contacto_nombre = ?
-             WHERE id_cliente = ?"
+            SET razon_social = ?, cli_nit = ?, contacto_telefono = ?, contacto_nombre = ?
+            WHERE id_cliente = ?"
         );
 
         $stmtCliente->execute([
@@ -177,7 +168,7 @@ public function actualizar($id, $datos) {
         $this->db->commit();
         return true;
 
-    } catch (\PDOException $e) {
+    } catch (\Exception $e) {
         $this->db->rollBack();
         error_log("Error al actualizar cliente: " . $e->getMessage());
         return false;
@@ -195,7 +186,7 @@ public function actualizar($id, $datos) {
             // de la base de datos (foreign keys) se encargarán de la seguridad.
             $stmt = $this->db->prepare("DELETE FROM cliente WHERE id_cliente = ?");
             return $stmt->execute([$id]);
-        } catch (\PDOException $e) {
+        } catch (\Exception $e) {
             // Capturar el error de restricción de clave foránea
             error_log("Error al eliminar cliente: " . $e->getMessage());
             return false;

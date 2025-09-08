@@ -1,34 +1,23 @@
 <?php
+// app/controllers/empresacontroller.php
 namespace App\Controllers;
 
-// Importamos el modelo y la clase PDO para usarlos en este archivo.
+// CORREGIDO: Se llama al archivo correcto "Empresa.php"
+require_once __DIR__ . '/../models/EmpresaModel.php'; 
+
+// CORREGIDO: Se importa la clase correcta con el namespace en minúsculas
 use App\Models\EmpresaModel;
 use PDO;
 
-/**
- * Controlador para gestionar las interacciones relacionadas con las empresas.
- */
 class EmpresaController {
-    
-    /**
-     * @var EmpresaModel Instancia del modelo de empresa.
-     */
     private $empresaModel;
 
-    /**
-     * Constructor del controlador.
-     * Se encarga de crear una instancia del modelo.
-     * * @param PDO $db Conexión a la base de datos.
-     */
     public function __construct(PDO $db) {
-        // Creamos una nueva instancia de EmpresaModel, pasándole la conexión a la BD.
+        // CORREGIDO: Se instancia la clase correcta "Empresa"
         $this->empresaModel = new EmpresaModel($db);
     }
 
-    /**
-     * Acción para listar todas las empresas.
-     * Obtiene los datos del modelo y los pasa a una vista para ser mostrados.
-     */
+
     public function listar() {
         try {
             // 1. Obtener todas las empresas llamando al método del modelo.
@@ -48,6 +37,9 @@ class EmpresaController {
         }
     }
 
+    /**
+     * Muestra la lista de empresas con paginación y búsqueda.
+     */
     public function gestionarEmpresas() {
         $this->verificarAdmin();
 
@@ -76,17 +68,7 @@ class EmpresaController {
     public function crearEmpresa() {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            
-            // CORRECCIÓN DE SEGURIDAD: Crear un array con solo los datos esperados.
-            // Nunca pasar $_POST directamente al modelo.
-            $datos = [
-                'emp_razon_social' => $_POST['emp_razon_social'] ?? null,
-                'emp_nit' => $_POST['emp_nit'] ?? null,
-                'emp_correo' => $_POST['emp_correo'] ?? null,
-                'emp_telefono' => $_POST['emp_telefono'] ?? null
-            ];
-
-            $exito = $this->empresaModel->crear($datos);
+            $exito = $this->empresaModel->crear($_POST);
 
             if ($exito) {
                 header('Location: /softGenn/public/index.php?action=gestionar_empresas&status=creado');
@@ -118,16 +100,7 @@ class EmpresaController {
         $this->verificarAdmin();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = $_POST['id_empresa'];
-
-            // CORRECCIÓN DE SEGURIDAD: Crear un array con solo los datos esperados.
-            $datos = [
-                'emp_razon_social' => $_POST['emp_razon_social'] ?? null,
-                'emp_nit' => $_POST['emp_nit'] ?? null,
-                'emp_correo' => $_POST['emp_correo'] ?? null,
-                'emp_telefono' => $_POST['emp_telefono'] ?? null
-            ];
-
-            $exito = $this->empresaModel->actualizar($id, $datos);
+            $exito = $this->empresaModel->actualizar($id, $_POST);
 
             if ($exito) {
                 header('Location: /softGenn/public/index.php?action=gestionar_empresas&status=editado');
@@ -158,15 +131,9 @@ class EmpresaController {
     }
     
     private function verificarAdmin() {
-        // Asegurarse de que la sesión esté iniciada
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        
         if (!isset($_SESSION['id_rol']) || $_SESSION['id_rol'] != 1) {
             header('Location: /softGenn/public/index.php?action=login&error=' . urlencode('Acceso no autorizado.'));
             exit();
         }
     }
-
 }

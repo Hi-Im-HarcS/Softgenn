@@ -1,57 +1,45 @@
 document.addEventListener('DOMContentLoaded', function () {
-    const canvasTecnico = document.getElementById('firma-tecnico-canvas');
-    const canvasCliente = document.getElementById('firma-cliente-canvas');
+    // Busca los canvas en el HTML. Si no los encuentra, no hace nada.
+    const canvasTecnico = document.getElementById('signature-pad-tecnico');
+    const canvasCliente = document.getElementById('signature-pad-cliente');
+    const form = document.getElementById('informe-form');
 
-    if (canvasTecnico && canvasCliente) {
-        const signaturePadTecnico = new SignaturePad(canvasTecnico, {
-            backgroundColor: 'rgb(255, 255, 255)'
-        });
-
-        const signaturePadCliente = new SignaturePad(canvasCliente, {
-            backgroundColor: 'rgb(255, 255, 255)'
-        });
-
-        function resizeCanvas() {
-            const ratio = Math.max(window.devicePixelRatio || 1, 1);
-            [canvasTecnico, canvasCliente].forEach(canvas => {
-                canvas.width = canvas.offsetWidth * ratio;
-                canvas.height = canvas.offsetHeight * ratio;
-                canvas.getContext("2d").scale(ratio, ratio);
-            });
-            signaturePadTecnico.clear();
-            signaturePadCliente.clear();
-        }
-
-        window.addEventListener("resize", resizeCanvas);
-        resizeCanvas();
-
-        const btnLimpiarTecnico = document.getElementById('limpiar-tecnico');
-        if (btnLimpiarTecnico) {
-            btnLimpiarTecnico.addEventListener('click', () => signaturePadTecnico.clear());
-        }
-
-        const btnLimpiarCliente = document.getElementById('limpiar-cliente');
-        if (btnLimpiarCliente) {
-            btnLimpiarCliente.addEventListener('click', () => signaturePadCliente.clear());
-        }
-
-        const form = document.getElementById('form-informe-completo');
-        if (form) {
-            form.addEventListener('submit', function (event) {
-                if (signaturePadTecnico.isEmpty() || signaturePadCliente.isEmpty()) {
-                    alert("Ambas firmas son requeridas para guardar el informe.");
-                    event.preventDefault();
-                    return;
-                }
-
-                const inputTecnico = document.getElementById('firma-tecnico-data');
-                const inputCliente = document.getElementById('firma-cliente-data');
-
-                if (inputTecnico && inputCliente) {
-                    inputTecnico.value = signaturePadTecnico.toDataURL('image/png');
-                    inputCliente.value = signaturePadCliente.toDataURL('image/png');
-                }
-            });
-        }
+    // Si no estamos en la página del formulario, salimos para no causar errores en otras páginas.
+    if (!canvasTecnico || !canvasCliente || !form) {
+        return;
     }
+
+    // --- Si encontramos todo, configuramos las firmas ---
+    const signaturePadTecnico = new SignaturePad(canvasTecnico);
+    const signaturePadCliente = new SignaturePad(canvasCliente);
+
+    // Funcionalidad de los botones para limpiar
+    document.querySelectorAll('.clear-btn').forEach(button => {
+        button.addEventListener('click', function () {
+            const canvasId = this.getAttribute('data-canvas');
+            if (canvasId === 'signature-pad-tecnico') {
+                signaturePadTecnico.clear();
+            } else {
+                signaturePadCliente.clear();
+            }
+        });
+    });
+
+    // --- LA VALIDACIÓN CLAVE ---
+    // Se ejecuta JUSTO cuando el usuario presiona el botón de enviar/finalizar
+    form.addEventListener('submit', function (event) {
+        
+        // 1. Validar si los canvas están vacíos
+        if (signaturePadTecnico.isEmpty() || signaturePadCliente.isEmpty()) {
+            alert('Ambas firmas (técnico y cliente) son obligatorias para continuar.');
+            event.preventDefault(); // ¡MUY IMPORTANTE! Detiene el envío del formulario
+            return; 
+        }
+
+        // 2. Si las firmas existen, se convierten a imagen y se añaden al formulario
+        document.getElementById('firma_tecnico_data').value = signaturePadTecnico.toDataURL('image/png');
+        document.getElementById('firma_cliente_data').value = signaturePadCliente.toDataURL('image/png');
+        
+        // El formulario ahora continúa su envío normal, pero con los datos de las firmas ya incluidos.
+    });
 });

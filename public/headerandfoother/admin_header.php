@@ -4,16 +4,6 @@
 // Pequeña lógica para determinar qué enlace de la barra lateral está activo
 $currentAction = $_GET['action'] ?? 'dashboard_admin';
 ?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Informes - SoftGen</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-</head>
-<body></body>
 <style>
     body {
         font-family: 'Saira', sans-serif;
@@ -73,7 +63,7 @@ $currentAction = $_GET['action'] ?? 'dashboard_admin';
         </li>
         <li class="nav-item">
             
-            <a class="nav-link <?php echo (str_contains($currentAction, 'informe')) ? 'active' : ''; ?>" href="../public/index.php?action=gestionar_informes">
+            <a class="nav-link <?php echo (str_contains($currentAction, 'informe')) ? 'active' : ''; ?>" href="/softGenn/public/index.php?action=gestionar_informes">
                 <i class="bi bi-journal-text"></i>Gestión de Informes
             </a>
         </li>
@@ -83,8 +73,8 @@ $currentAction = $_GET['action'] ?? 'dashboard_admin';
             </a>
         </li>
          <li class="nav-item">
-            <a class="nav-link" href="#">
-                <i class="bi bi-tools"></i>Gestión de Equipos
+            <a class="nav-link" href="index.php?action=gestionar_empresas">
+                <i class="bi bi-tools"></i>Gestión de Empresas
             </a>
         </li>
     </ul>

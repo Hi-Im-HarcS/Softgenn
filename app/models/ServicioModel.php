@@ -48,15 +48,15 @@ class ServicioModel {
      * Guarda el informe completo siguiendo la lógica de tu base de datos actual.
      * Crea los registros dependientes primero y luego los vincula en la tabla 'servicio'.
      */
-    public function guardarInformeCompleto($datos, $rutasFotos) {
+public function guardarInformeCompleto($datos, $rutasFotos) {
     $this->db->beginTransaction();
     try {
-        // PASO 1: Crear la Ubicación y obtener su ID.
+        // PASO 1: Crear la Ubicación.
         $stmtUbicacion = $this->db->prepare("INSERT INTO ubicacion (ubi_sitio, ubi_ciudad, ubi_departamento, ubi_barrio, ubi_localidad, ubi_calle) VALUES (?, ?, ?, ?, ?, ?)");
         $stmtUbicacion->execute([ $datos['ubi_sitio'], $datos['ubi_ciudad'], $datos['ubi_departamento'], $datos['ubi_barrio'], $datos['ubi_localidad'], $datos['ubi_calle'] ]);
         $ubicacionId = $this->db->lastInsertId();
 
-        // PASO 2: Crear la Inspección General y obtener su ID.
+        // PASO 2: Crear la Inspección General.
         $stmtInspeccion = $this->db->prepare("INSERT INTO inspeccion_general (ig_goteos, ig_gabinete, ig_filtro, ig_drenaje, ig_serpentin, ig_refigerante, ig_vibracion, ig_tablero_electrico, ig_aislamiento_gabinete, ig_flujo_aire, ig_amperios, ig_voltaje, ig_temp_suministro, ig_temp_retorno) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         $stmtInspeccion->execute([
             isset($datos['ig_goteos']) ? 1 : 0, isset($datos['ig_gabinete']) ? 1 : 0,
@@ -75,13 +75,17 @@ class ServicioModel {
         $tecnicoId = $stmtTecnicoId->fetchColumn();
         if (!$tecnicoId) { throw new Exception("El usuario actual no es un técnico registrado."); }
 
-        // CORRECCIÓN DE HORA Y FECHA
-        $fechaServicio = $datos['ser_fecha']; // <-- CORRECCIÓN AQUÍ: Usamos el nuevo nombre del campo.
+        // Formatear fecha y hora
+        $fechaServicio = $datos['ser_fecha'];
         $horaEntradaCompleta = $fechaServicio . ' ' . $datos['ser_hora_entrada'];
         $horaSalidaCompleta = $fechaServicio . ' ' . $datos['ser_hora_salida'];
 
-        // PASO 4: Crear el SERVICIO principal.
-        $stmtServicio = $this->db->prepare("INSERT INTO servicio (id_cliente, id_tecnico, id_ubicacion, id_inspeccion_general, ser_tipo_servicio, ser_tipo_informe, ser_fecha, ser_hora_entrada, ser_hora_salida, ser_observaciones, ser_firma_tecnico, ser_firma_cliente) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        // --- INICIO DE LA CORRECCIÓN ---
+        // PASO 4: Crear el SERVICIO principal SIN id_revision_mecanica y SIN id_equipo
+        $stmtServicio = $this->db->prepare(
+            "INSERT INTO servicio (id_cliente, id_tecnico, id_ubicacion, id_inspeccion_general, ser_tipo_servicio, ser_tipo_informe, ser_fecha, ser_hora_entrada, ser_hora_salida, ser_observaciones, ser_firma_tecnico, ser_firma_cliente) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        );
         $stmtServicio->execute([
             $datos['id_cliente'], $tecnicoId, $ubicacionId, $inspeccionId,
             $datos['ser_tipo_servicio'], $datos['ser_tipo_informe'], $fechaServicio,
@@ -89,20 +93,18 @@ class ServicioModel {
             $datos['ser_observaciones'], $datos['ser_firma_tecnico'], $datos['ser_firma_cliente']
         ]);
         $servicioId = $this->db->lastInsertId();
+        // --- FIN DE LA CORRECCIÓN ---
 
-        // PASO 5: Crear la Revisión Mecánica.
-        $stmtRevision = $this->db->prepare("INSERT INTO revision_mecanica (id_servicio, rm_ejes, rm_rodamientos, rm_chumaceras, rm_poleas, rm_correas, rm_rejillas, rm_pintura, rm_ductos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmtRevision->execute([
-            $servicioId, $datos['rm_ejes'], $datos['rm_rodamientos'], $datos['rm_chumaceras'], $datos['rm_poleas'],
-            $datos['rm_correas'], $datos['rm_rejillas'], $datos['rm_pintura'], $datos['rm_ductos']
-        ]);
+        // PASO 5: Crear la Revisión Mecánica usando el ID del servicio.
+        $stmtRevision = $this->db->prepare( "INSERT INTO revision_mecanica (id_servicio, rm_ejes, rm_rodamientos, rm_chumaceras, rm_poleas, rm_correas, rm_rejillas, rm_pintura, rm_ductos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)" );
+        $stmtRevision->execute([ $servicioId, $datos['rm_ejes'], $datos['rm_rodamientos'], $datos['rm_chumaceras'], $datos['rm_poleas'], $datos['rm_correas'], $datos['rm_rejillas'], $datos['rm_pintura'], $datos['rm_ductos'] ]);
         $revisionId = $this->db->lastInsertId();
 
-        // PASO 6: ACTUALIZAR el servicio para añadir el ID de la revisión.
+        // PASO 6: Actualizar el servicio para añadirle el ID de la revisión.
         $stmtUpdateServicio = $this->db->prepare("UPDATE servicio SET id_revision_mecanica = ? WHERE id_servicio = ?");
         $stmtUpdateServicio->execute([$revisionId, $servicioId]);
 
-        // PASO 7: Guardar los equipos.
+        // PASO 7: Guardar los equipos en la tabla intermedia (esto ya estaba correcto).
         if (!empty($datos['equipos']) && is_array($datos['equipos'])) {
             $stmtEquipo = $this->db->prepare("INSERT INTO equipo (equi_tipo_equipo, equi_marca, equi_modelo, equi_serie, equi_ubicacion, equi_cantidad) VALUES (?, ?, ?, ?, ?, 1)");
             $stmtVinculo = $this->db->prepare("INSERT INTO servicio_equipo (id_servicio, id_equipo) VALUES (?, ?)");

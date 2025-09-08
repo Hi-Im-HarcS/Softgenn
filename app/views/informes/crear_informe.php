@@ -54,7 +54,7 @@ if (!isset($_SESSION['id_usuario'])) {
     <!-- 
         CORRECCIÓN 1: La acción apunta a 'guardar_informe' y se añade 'enctype' para la subida de archivos.
     -->
-    <form id="formularioReporte" action="?action=guardar_informe" method="post" enctype="multipart/form-data" class="form-container">
+    <form id="informe-form" action="?action=guardar_informe" method="post" enctype="multipart/form-data" class="form-container">
         <h2 class="mb-4 text-center">Crear Reporte de Servicio</h2>
         <div class="progress mb-4" style="height: 25px;">
             <div id="progressBar" class="progress-bar" style="background-color: #135787;" role="progressbar" style="width: 20%;">Paso 1 de 5</div>
@@ -89,7 +89,7 @@ if (!isset($_SESSION['id_usuario'])) {
                             <?php foreach ($empresas as $empresa):?>
                                 <option value="<?= htmlspecialchars($empresa['id_empresa'])?>">
                                     <?= htmlspecialchars($empresa['razon_social'])?>
-                                </option>
+                                </option> 
                             <?php endforeach;?>
                         <?php else: ?>
                             <option value="" disabled>No hay empresas disponibles</option>
@@ -308,33 +308,24 @@ if (!isset($_SESSION['id_usuario'])) {
                 </div>
             </div>
 
-                <div class="card mb-4">
-            <div class="card-header"><h4>3. Firmas de Conformidad</h4></div>
-            <div class="card-body">
                 <div class="row">
-                    <!-- Firma del Técnico -->
-                    <div class="col-md-6">
-                        <h5>Firma del Técnico</h5>
-                        <div class="signature-pad-container">
-                            <canvas id="firma-tecnico-canvas" class="signature-canvas"></canvas>
-                        </div>
-                        <button type="button" class="btn btn-secondary mt-2" id="limpiar-tecnico">Limpiar</button>
-                        <input type="hidden" name="firma_tecnico_data" id="firma-tecnico-data">
-                    </div>
-
-                    <!-- Firma del Cliente -->
-                    <div class="col-md-6">
-                        <h5>Firma del Cliente</h5>
-                        <div class="signature-pad-container">
-                            <canvas id="firma-cliente-canvas" class="signature-canvas"></canvas>
-                        </div>
-                        <button type="button" class="btn btn-secondary mt-2" id="limpiar-cliente">Limpiar</button>
-                        <input type="hidden" name="firma_cliente_data" id="firma-cliente-data">
-                    </div>
-                </div>
-            </div>
-        </div>
-            <!-- Aquí puedes añadir los campos para las firmas y las fotos en el futuro -->
+    <div class="col-md-6 text-center">
+        <h5>Firma del Técnico</h5>
+        <canvas id="signature-pad-tecnico" class="signature-pad" width="400" height="200"></canvas>
+        <input type="hidden" name="firma_tecnico_data" id="firma_tecnico_data">
+        <button type="button" class="btn btn-secondary btn-sm mt-2 clear-btn" data-canvas="signature-pad-tecnico">Limpiar</button>
+        <!-- AÑADIR ESTA LÍNEA -->
+        <div id="error-tecnico" class="text-danger" style="display: none; margin-top: 5px;">La firma del técnico es obligatoria.</div>
+    </div>
+    <div class="col-md-6 text-center">
+        <h5>Firma del Cliente</h5>
+        <canvas id="signature-pad-cliente" class="signature-pad" width="400" height="200"></canvas>
+        <input type="hidden" name="firma_cliente_data" id="firma_cliente_data">
+        <button type="button" class="btn btn-secondary btn-sm mt-2 clear-btn" data-canvas="signature-pad-cliente">Limpiar</button>
+        <!-- AÑADIR ESTA LÍNEA -->
+        <div id="error-cliente" class="text-danger" style="display: none; margin-top: 5px;">La firma del cliente es obligatoria.</div>
+    </div>
+</div>
             <div class="text-center mt-4">
                 <button type="button" class="btn prev-btn" style="background-color:#6c757d;"><i class="bi bi-caret-left-fill"></i> Anterior</button>
                 <button type="submit" class="btn" style="background-color: #198754;"><i class="bi bi-check-circle-fill"></i> Finalizar y Generar PDF</button>

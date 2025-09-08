@@ -105,6 +105,20 @@ function estadoMecanico($value) {
         .data-box p { margin: 0; padding: 2px 0; }
 
     </style>
+
+    <style>
+        .signature-box {
+    border: 1px solid #ccc;
+    height: 100px; /* Altura fija para alinear los nombres */
+    margin: 0 auto 5px auto;
+    width: 200px;
+    display: table-cell;
+    vertical-align: middle;
+}
+.signature-line {
+    margin: -5px 0 5px 0;
+}
+    </style>
 </head>
 <body>
 
@@ -253,16 +267,29 @@ function estadoMecanico($value) {
         </div>
 
         <h2>6. Firmas de Conformidad</h2>
-        <div class="two-columns" style="margin-top: 40px;">
+        <div class="two-columns" style="margin-top: 20px;">
             <div class="col-left text-center">
-                <p>_________________________</p>
+                <div class="signature-box">
+                    <?php if (isset($rutaFirmaTecnico) && $rutaFirmaTecnico): ?>
+                        <img src="<?= htmlspecialchars($rutaFirmaTecnico) ?>" alt="Firma del Técnico" style="width: 180px; height: auto;">
+                    <?php else: ?>
+                        <p style="padding-top: 50px;">(Sin firma)</p>
+                    <?php endif; ?>
+                </div>
+                <p class="signature-line">_________________________</p>
                 <p><span class="label">Firma del Técnico</span><br><?= htmlspecialchars($tecnico['usu_nombre'] . ' ' . $tecnico['usu_apellido'] ?? 'N/A') ?></p>
             </div>
             <div class="col-right text-center">
-                <p>_________________________</p>
-                <p><span class="label">Firma del Cliente</span><br><?= htmlspecialchars($cliente['contacto_nombre'] ?? 'N/A') ?></p>
+                <div class="signature-box">
+                    <?php if (isset($rutaFirmaCliente) && $rutaFirmaCliente): ?>
+                        <img src="<?= htmlspecialchars($rutaFirmaCliente) ?>" alt="Firma del Cliente" style="width: 180px; height: auto;">
+                    <?php else: ?>
+                        <p style="padding-top: 50px;">(Sin firma)</p>
+                    <?php endif; ?>
+                </div>
+                <p class="signature-line">_________________________</p>
+                <p><span class="label">Firma del Cliente</span><br><?= htmlspecialchars($cliente['cli_nombre'] ?? 'N/A') ?></p>
             </div>
-            <div class="clear"></div>
         </div>
 
     </div>

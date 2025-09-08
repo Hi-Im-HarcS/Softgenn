@@ -58,7 +58,7 @@ $action = $_GET['action'] ?? 'login';
 $usuarioController = new UsuarioController($db);
 $dashboardController = new DashboardController($db);
 $servicioController = new ServicioController($db);
-$EmpresaController = new EmpresaController($db);
+$empresaController = new EmpresaController($db);
 $equipocontroller = new equipocontroller($db);
 $clienteController = new clienteController($db);
 $historialController = new HistorialController($db);
@@ -133,24 +133,24 @@ switch ($action) {
         //$servicioController->gestionarInformes();
        // break;
 
-    // --- Rutas de Gestión de Clientes (CRUD) ---
-    case 'gestionar_clientes': 
-        $clienteController->gestionarClientes(); 
+// --- Rutas de Gestión de Clientes ---
+    case 'gestionar_clientes':
+        $clienteController->gestionarClientes();
         break;
-    case 'mostrar_crear_cliente': 
-        $clienteController->mostrarFormularioCrear(); 
+    case 'mostrar_crear_cliente':
+        $clienteController->mostrarFormularioCrear();
         break;
-    case 'crear_cliente': 
-        $clienteController->crearCliente(); 
+    case 'crear_cliente':
+        $clienteController->crearCliente();
         break;
-    case 'mostrar_editar_cliente': 
-        $clienteController->mostrarFormularioEditar(); 
+    case 'mostrar_editar_cliente':
+        $clienteController->mostrarFormularioEditar();
         break;
-    case 'editar_cliente': 
-        $clienteController->editarCliente(); 
+    case 'editar_cliente':
+        $clienteController->editarCliente();
         break;
-    case 'eliminar_cliente': 
-        $clienteController->eliminarCliente(); 
+    case 'eliminar_cliente':
+        $clienteController->eliminarCliente();
         break;
 
 
@@ -172,18 +172,32 @@ switch ($action) {
         $servicioController->generarPdf();
         break;
 
-   /* case 'eliminar_informe':
-        $visualizacioncontroller->eliminarinforme();
-        break; */
 
-    /*case 'mostrar_visualizacion':
-        $visualizacioncontroller->mostrarvisualizacion();
-        break;*/
 
-    case 'ver_historial':
-        $historialController->mostrarHistorial();
+   //CRUD EM
+        case 'gestionar_empresas':
+            $empresaController->gestionarEmpresas();
+            break;
+
+        case 'mostrar_crear_empresa':
+            $empresaController->mostrarFormularioCrear();
+            break;
+
+        case 'crear_empresa':
+        $empresaController->crearEmpresa();
         break;
 
+        case 'mostrar_editar_empresa':
+            $empresaController->mostrarFormularioEditar();
+            break;
+
+        case 'editar_empresa':
+            $empresaController->editarEmpresa();
+            break;
+
+        case 'eliminar_empresa':
+            $empresaController->eliminarEmpresa();
+            break;
     default:
         // Si la acción no coincide con ninguna, redirigir al login por seguridad.
         header('Location: /softGenn/public/index.php?action=login');

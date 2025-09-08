@@ -40,7 +40,7 @@ class ServicioController {
         $departamentos = $this->ubicacionModel->getDepartamentos();
         $tipos_servicio = $this->servicioModel->mostrarTipoServicio();
         $tipos_informe = $this->servicioModel->mostrarTipoInforme();
-        $empresas = $this->empresaModel->obtenerEmpresa();
+       
 
         require_once '../app/views/informes/crear_informe.php';
     }
@@ -78,15 +78,27 @@ class ServicioController {
     
     // ... (resto de tus funciones como generarPdf, etc.) ...
     
-    private function guardarFirma($dataBase64, $prefix, $directorio) {
-        if (empty($dataBase64) || !str_contains($dataBase64, 'base64')) return null;
-        list(, $data) = explode(',', $dataBase64);
-        $data = base64_decode($data);
-        $nombreArchivo = $prefix . uniqid() . '.png';
-        if (!is_dir($directorio)) { mkdir($directorio, 0777, true); }
-        file_put_contents($directorio . $nombreArchivo, $data);
-        // MEJORA: Devolver solo el nombre del archivo, no la ruta relativa.
-        return $nombreArchivo;
+    private function guardarFirma($dataURL, $tipo) {
+        if (empty($dataURL) || strpos($dataURL, 'data:image/png;base64,') !== 0) {
+            return null; // No es un Data URL válido
+        }
+
+        // Decodificar la imagen
+        $imgData = base64_decode(preg_replace('#^data:image/\w+;base64,#i', '', $dataURL));
+        
+        $directorio = __DIR__ . '/../../public/uploads/firmas/';
+        if (!is_dir($directorio)) {
+            mkdir($directorio, 0777, true);
+        }
+        
+        $fileName = 'firma_' . $tipo . '_' . uniqid() . '.png';
+        $filePath = $directorio . $fileName;
+
+        if (file_put_contents($filePath, $imgData)) {
+            return $fileName; // Retorna solo el nombre del archivo
+        }
+
+        return null;
     }
 
     private function guardarFotos($files, $descripciones, $directorio) {
@@ -109,33 +121,90 @@ class ServicioController {
     public function generarPdf() {
         $id = $_GET['id'] ?? null;
         if (!$id) { die("ID de informe no especificado."); }
+        
 
         $datosCompletos = $this->servicioModel->obtenerInformeCompletoPorId($id);
         if (!$datosCompletos) { die("Informe no encontrado."); }
 
         extract($datosCompletos); 
 
+        
+ // --- INICIO DE LA CORRECCIÓN ---
+        
+             // --- INICIO DE LA CORRECCIÓN ---
+
+            $datos = $_POST; // Recoge todos los datos del formulario
+            $directorioFirmas = __DIR__ . '/../../public/uploads/firmas/';
+            
+            // 1. Guardar la firma del técnico
+            $nombreFirmaTecnico = $this->guardarFirma(
+                $datos['firma_tecnico_data'] ?? null, 
+                'tecnico', 
+                $directorioFirmas
+            );
+
+            // 2. Guardar la firma del cliente
+            $nombreFirmaCliente = $this->guardarFirma(
+                $datos['firma_cliente_data'] ?? null, 
+                'cliente', 
+                $directorioFirmas
+            );
+
+            // 3. La validación ahora es más clara
+            if ($nombreFirmaTecnico === null || $nombreFirmaCliente === null) {
+                // Si alguna firma falló, redirigir con el error
+                header('Location: /Softgenn/public/index.php?action=crear_informe&error=firma_invalida');
+                exit();
+            }
+
+            // 4. Asignar los nombres de archivo a los datos que irán al modelo
+            $datos['ser_firma_tecnico'] = $nombreFirmaTecnico;
+            $datos['ser_firma_cliente'] = $nombreFirmaCliente;
+            
+            // --- FIN DE LA CORRECCIÓN ---
+
+            // El resto de la lógica para guardar fotos e informe permanece igual
+            $directorioFotos = __DIR__ . '/../../public/uploads/fotos/';
+            $rutasFotos = $this->guardarFotos($_FILES['fotos'] ?? [], $_POST['descripciones_fotos'] ?? [], $directorioFotos);
+
+            $idServicio = $this->servicioModel->guardarInformeCompleto($datos, $rutasFotos);
+
+            if ($idServicio) {
+                // ÉXITO: Redirigir a la gestión de informes
+                header('Location: /Softgenn/public/index.php?action=gestionar_informes&status=creado');
+                exit();
+            } else {
+                // ERROR: Redirigir con error de base de datos
+                header('Location: /Softgenn/public/index.php?action=crear_informe&error=db');
+                exit();
+            }
+        
+    
+
+        // --- FIN DE LA CORRECCIÓN ---
+
         ob_start();
+        // Las variables $rutaFirmaCliente y $rutaFirmaTecnico ahora estarán disponibles aquí
         require_once '../app/views/informes/reporte_pdf.php';
         $html = ob_get_clean();
 
         try {
-    $mpdf = new \Mpdf\Mpdf([
-        'mode'   => 'utf-8',
-        'format' => 'A4',
-        // IMPORTANTE en Windows/XAMPP → dale una carpeta temporal propia
-        'tempDir' => __DIR__ . '/../../tmp'
-    ]);
+            $mpdf = new \Mpdf\Mpdf([
+                'mode'   => 'utf-8',
+                'format' => 'A4',
+                'tempDir' => __DIR__ . '/../../tmp/mpdf' // Asegúrate de que este directorio existe y tiene permisos de escritura
+            ]);
 
-    $mpdf->WriteHTML($html);
-    $mpdf->Output('Informe_Servicio_' . $id . '.pdf', 'I');
-    exit();
-} catch (\Mpdf\MpdfException $e) {
-    die("Error al generar el PDF: " . $e->getMessage());
-}
+            $mpdf->WriteHTML($html);
+            $mpdf->Output('reporte_servicio_' . $id . '.pdf', 'I');
+            exit;
+
+        } catch (\Mpdf\MpdfException $e) {
+            die("Error al generar el PDF: " . $e->getMessage());
+        }
     }
-    
-   
+
+
 
 
 }

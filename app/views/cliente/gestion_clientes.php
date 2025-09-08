@@ -42,7 +42,7 @@ if (!isset($_SESSION['id_usuario']) || $_SESSION['id_rol'] != 1) {
                     <input type="hidden" name="action" value="gestionar_clientes">
                     <div class="input-group">
                         <input type="text" name="busqueda" class="form-control" placeholder="Buscar por razón social, NIT o contacto..." value="<?php echo htmlspecialchars($busqueda ?? ''); ?>">
-                        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+                        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search">Buscar</i></button>
                     </div>
                 </form>
 
